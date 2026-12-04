@@ -1,7 +1,5 @@
 bin/
 obj/
-TestResults/
-coverage/
 .vs/
 .idea/
 *.user

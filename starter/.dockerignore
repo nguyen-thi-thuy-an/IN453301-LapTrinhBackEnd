@@ -1,0 +1,15 @@
+
+# Git and IDE files
+.git
+.vs
+.vscode
+
+# Build artifacts generated on the host
+**/bin/
+**/obj/
+
+# Environment and secret files
+.env
+
+# OS files
+**/.DS_Store

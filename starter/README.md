@@ -1,34 +1,40 @@
-# EduHub mini — Bài tập 03 (starter)
+# EduHub mini — Bài tập 04 (starter)
 
-Khung bài làm cho [Bài tập 03](../../../02_Bai-tap/bai-tap-03-cache-baomat-test.html), môn **IN4533 — Lập trình Back End**. Đây là API của BT02 (cùng schema, cùng dữ liệu mẫu) đã được tách sau interface `IEduHubRepository` để dễ kiểm thử. Em hoàn thiện các chỗ có ghi chú `TODO(bt03-…)`.
+Khung bài làm cho [Bài tập 04](../../../02_Bai-tap/bai-tap-04-docker-nginx-kafka.html), môn **IN4533 — Lập trình Back End**. API của Bài tập 02 đã chạy được với PostgreSQL; em đóng gói nó bằng Docker, đặt sau Nginx và thêm Kafka. Hoàn thiện các chỗ có ghi chú `TODO(bt04-…)`.
 
 ```
-sql/01-schema.sql   sql/02-seed.sql            # giống BT02 (CSDL eduhub_bt03)
-src/EduHub.MiniApi/
-  Program.cs                                   # Phần 1.2–1.3, Phần 2: cấu hình và endpoint
-  Data/                                        # repository PostgreSQL (đã viết sẵn)
-  Caching/CourseService.cs                     # Phần 1.2–1.3: cache-aside
-  Rules/RegistrationRules.cs                   # quy tắc nghiệp vụ (đã viết sẵn, Phần 3.1 viết test cho nó)
-tests/EduHub.MiniApi.Tests/                    # Phần 3: xUnit + Moq + WebApplicationFactory
-  Support/FakeEduHubRepository.cs              # CSDL giả trong bộ nhớ (đã viết sẵn)
-docs/redis.md   docs/security.md               # Phần 1.1 và Phần 2
-docker-compose.yml                             # PostgreSQL 18 + Redis 7
+src/                API (đã chạy được) + Messaging/ (producer: khung)      # Phần 2.1, 2.2, 3.2
+worker/             EduHub.EmailWorker (consumer: khung) + Dockerfile       # Phần 3.3
+sql/                01-schema, 02-seed (như BT02), 03-email-log (tuỳ chọn)
+nginx/eduhub.conf   cấu hình Nginx (khung)                                  # Phần 2
+public/index.html   trang tĩnh (có sẵn)                                     # Phần 2.3
+docs/               docker.md, webserver.md, architecture.md (mẫu)          # Phần 1.3, 2, 4
+Dockerfile          image API (khung)                                       # Phần 1.1
+compose.yaml        mới có postgres (khung)                                 # Phần 1.2, 2, 3.1
+scripts/smoke.sh    tự kiểm tra khi làm xong
 ```
 
-Tìm việc cần làm: `grep -rn "TODO(bt03" .` (hoặc Ctrl+Shift+F trong VS Code).
+Tìm việc cần làm: `grep -rn "TODO(bt04" .` (hoặc Ctrl+Shift+F trong VS Code).
 
 ## Bắt đầu
 
-Cần .NET SDK 10 và Docker.
+1. Cài Docker (Docker Desktop, hoặc OrbStack trên macOS). Kiểm tra: `docker compose version`.
+2. `cp .env.example .env` rồi đổi `DB_PASSWORD`. Tệp `.env` đã nằm trong `.gitignore`.
+3. Làm theo thứ tự Phần 1 → 2 → 3; mỗi bước chạy lại `docker compose up -d --build` và xem `docker compose ps`, `docker compose logs <service>`.
+4. Khi xong: `scripts/smoke.sh` phải in toàn `PASS`.
 
-1. `docker compose up -d`: chạy PostgreSQL (cổng 5432) và Redis (cổng 6379); lần đầu PostgreSQL tự chạy hai tệp SQL. Nếu máy đã có PostgreSQL ở 5432, đổi cổng bên trái trong `ports` (ví dụ `"5433:5432"`) và sửa `Port=` trong connection string.
-2. `cd src/EduHub.MiniApi && dotnet run`: API ở `http://localhost:5003`.
-3. `dotnet test` ở thư mục gốc: biên dịch được; hai test giữ chỗ `TODO_…` đang đỏ cho tới khi em viết test thật.
+Hai project hiện biên dịch được (`dotnet build` trong `src/` và `worker/`). Muốn chạy API ngoài Docker: `cd src && dotnet run` (cổng 5000, đọc `appsettings.Development.json`, cần PostgreSQL ở `localhost:5432` với CSDL `eduhub` đã nạp `sql/`).
 
-Khung chạy được ngay: `POST` và `PATCH` hoạt động như BT02; `GET /api/v1/courses` trả `501 Not Implemented` cho tới khi em làm xong `TODO(bt03-1.2)`. Cache đang tạm dùng bộ nhớ trong (`AddDistributedMemoryCache`); em đổi sang Redis ở mục 1.2.
+## Lỗi hay gặp
 
-Muốn dữ liệu sạch lại từ đầu: `docker compose down -v && docker compose up -d`.
+| Hiện tượng | Nguyên nhân thường gặp |
+|---|---|
+| API trong container báo không kết nối được `localhost:5432` | trong container phải dùng `Host=postgres` (tên service) |
+| Sửa tệp trong `sql/` mà CSDL không đổi | các tệp chỉ chạy khi volume trống: `docker compose down -v` |
+| Nginx trả `502 Bad Gateway` | API chưa chạy, sai tên/cổng trong `proxy_pass`, hoặc API không nghe cổng 8080 |
+| `curl localhost:8080` ra trang "Welcome to nginx!" | `eduhub.conf` chưa thay `/etc/nginx/conf.d/default.conf` |
+| Worker không nhận tin | chưa tạo topic, sai `BootstrapServers` (trong mạng Docker là `kafka:9092`) |
 
 ## Nộp bài
 
-Kho GitHub công khai `IN4533-BT03-<MSSV>` theo cấu trúc trong đề; ảnh chụp màn hình để trong `docs/images/`. Trước khi push, kiểm tra `git log -p` không còn mật khẩu thật nào.
+Kho GitHub công khai `IN4533-BT04-<MSSV>` theo cấu trúc trong đề. Không đưa `.env` hay mật khẩu thật lên GitHub.

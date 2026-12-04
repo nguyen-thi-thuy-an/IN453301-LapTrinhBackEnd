@@ -1,5 +1,6 @@
--- sql/01-schema.sql: EduHub mini schema (PostgreSQL 14+)
--- Run on an empty database, e.g. createdb eduhub_bt03 && psql -d eduhub_bt03 -f sql/01-schema.sql
+-- sql/01-schema.sql: EduHub mini schema (same as BT02).
+-- In Docker the postgres image runs every *.sql in /docker-entrypoint-initdb.d in name order,
+-- but only the first time, when the data volume is still empty.
 
 CREATE TABLE members (
   id        INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
